@@ -38,6 +38,12 @@ pwsh -NoProfile -File .\tools\package.ps1
 3. Start MCreator and select the Fabric 26.1.2 generator for a new workspace.
 4. Run **Generate code** once to copy the workspace base.
 
+Workspaces created by an earlier build of this generator refresh their workspace base automatically on
+the first open after an upgrade: MCreator compares the marker in `.mcreator/setupInfo` with the generator
+version and rewrites the wrapper, `build.gradle` and `gradle.properties` when it differs. Do not patch
+those files by hand; raise the generator `subversion` in `src/main/resources/fabric-26.1.2/generator.yaml`
+instead.
+
 ## Validation
 
 ```powershell

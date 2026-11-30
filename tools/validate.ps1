@@ -63,6 +63,12 @@ $generatorYaml = Get-Content -LiteralPath (Join-Path $fabric "generator.yaml") -
 Check ($generatorYaml -match "fabric-26\.1\.2-base/datapack") "generator.yaml imports the namespaced datapack base"
 Check ($generatorYaml -match "fabric-26\.1\.2-base/neoforge") "generator.yaml imports the namespaced NeoForge base"
 Check ($generatorYaml -match "buildfileversion:\s*0\.155\.3") "generator.yaml uses Fabric API 0.155.3"
+# The subversion is part of the marker MCreator stores in .mcreator/setupInfo. Raising it is what
+# makes workspaces created by earlier builds re-run the workspace base setup and adopt the current
+# Gradle wrapper instead of keeping a stale distribution URL.
+$subVersionMatch = [regex]::Match($generatorYaml, '(?m)^subversion:\s*(\d+)\s*$')
+$subVersion = if ($subVersionMatch.Success) { [int]$subVersionMatch.Groups[1].Value } else { -1 }
+Check ($subVersion -ge 7) "generator.yaml keeps the subversion that rebases earlier workspaces (found $subVersion)"
 
 $pluginJson = Get-Content -LiteralPath (Join-Path $resources "plugin.json") -Raw
 Check ($pluginJson -match '"id":\s*"generator-fabric-\$\{mcVersion\}"') 'plugin.json uses generator-fabric-${mcVersion}'

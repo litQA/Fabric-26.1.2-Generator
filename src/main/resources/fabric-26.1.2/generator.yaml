@@ -1,7 +1,10 @@
 name: Fabric for @minecraft (@buildfileversion)
 status: stable
 buildfileversion: 0.155.3
-subversion: 6
+# Bumping the subversion changes the marker MCreator stores in .mcreator/setupInfo, which
+# makes workspaces created by earlier builds re-run the workspace base setup on open and
+# pick up the current Gradle wrapper and Loom versions.
+subversion: 7
 
 # Embedded private base layers. The namespaced paths keep this plugin independent
 # from externally installed datapack/NeoForge generator plugins.
