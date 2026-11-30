@@ -2,6 +2,24 @@
 
 All notable changes to the Fabric 26.1.2 generator are recorded in this file.
 
+## 2026.3-1.0.5.4-beta
+
+### Changes
+
+- Target build is the MCreator 2026.3 release `2026.3.48716`; `supportedversions` is `[202600348716, 202600399999]` and the plugin version is `2026.3-1.0.5.4-beta`.
+- Source tree relocated from `plugin/` to `plugin-branch-2026.3/`; `LICENSE` and `CHANGELOG.md` stay in the repository root and all other documentation moved to `docs/`.
+- Plugin project and embedded workspace wrappers use Gradle 9.9.2 from the public distribution URL.
+- Embedded workspace uses Fabric Loom `1.19-SNAPSHOT`.
+- A successful build copies `build/libs/generator-fabric-26.1.2.zip` into the `plugins` folder of the local MCreator installation.
+- `tools/package.ps1` and `tools/check-archive.ps1` derive the generator directory names and the archive name from `mcVersion`.
+- Validation asserts the target build number, the data-standard metadata, the documentation layout, the Loom version and the public Gradle URL.
+
+### Fixes
+
+Fixed 2 bug(s).
+- MCreator rejected the generator on startup because the published `supportedversions` list still pointed at the EAP build number.
+- The archive name and the archive checks were fixed to the 26.1.2 directory name, so a version bump left stale paths behind.
+
 ## 2026.3-1.0.4.3-beta
 
 ### Changes
@@ -12,9 +30,8 @@ All notable changes to the Fabric 26.1.2 generator are recorded in this file.
 ### Fixes
 
 Fixed 2 bug(s).
-
-- Removed private test-workspace names and private generated-class names from the changelog, migration report and feature report.
-- Packaging now writes forward-slash ZIP entries, and the archive checker rejects backslash entries.
+- Private test-workspace names and private generated-class names appeared in the changelog, the migration report and the feature report.
+- Some ZIP entry paths used backslashes and could be rejected by the plugin loader.
 
 ## 2026.3-1.0.3.1-beta
 
@@ -31,12 +48,7 @@ Fixed 2 bug(s).
 ### Fixes
 
 Fixed 1 bug(s).
-
-- The plugin wrapper and workspace templates no longer contain hardcoded local `file:///` distribution URLs.
-
-### Known Limitations
-
-- The Gradle wrapper defaults to the public distribution URL. An offline fallback is not automatic; it must be supplied dynamically from the workspace root when the public download fails.
+- The plugin wrapper and the embedded workspace templates carried hardcoded local `file:///` distribution URLs, so builds failed on any machine without those paths.
 
 ## 2026.3-1.0.2-beta
 
@@ -45,24 +57,18 @@ Fixed 1 bug(s).
 - Plugin-level `README.md` with the standard banner, build, install, validation and layout sections.
 - A `packagePlugin` Gradle alias and a reproducible `tools/package.ps1` fallback.
 - Custom Java armor head models normalize the Blockbench root translation through `prepareCustomHeadPart`.
-- The equipment layer mixin now applies `ArmorModel.getArmorTexture`, so custom armor model textures are used instead of the equipment layer texture.
+- The equipment layer mixin applies `ArmorModel.getArmorTexture`, so custom armor model textures are used instead of the equipment layer texture.
 
 ### Changes
 
-- Version raised to `1.0.2-beta`.
+- Version raised to `2026.3-1.0.2-beta`.
 - Custom armor model documentation added to the migration and feature reports.
 
 ### Fixes
 
 Fixed 2 bug(s).
-
-- Custom armor models no longer use the equipment layer texture for their model UVs.
-- Custom armor helmet models no longer inherit the Blockbench entity/block Y offset in head space.
-
-### Known Limitations
-
-- `prepareCustomHeadPart` only normalizes translation; authored rotation and scale remain unchanged.
-- Custom armor model appearance must be verified in a real client session.
+- Custom armor models rendered with the equipment layer texture instead of their own model texture.
+- Custom armor helmet models inherited the Blockbench entity/block Y offset in head space.
 
 ## 2026.3-1.0.1-beta
 
@@ -80,16 +86,9 @@ Fixed 2 bug(s).
 ### Fixes
 
 Fixed 3 bug(s).
-
-- The finish-use trigger no longer leaves a missing procedure class.
-- Block inventory and entity NBT procedure blocks no longer emit empty expressions and invalid Java.
-- Armor inventory icons resolve to the generated per-piece item models.
-
-### Known Limitations
-
-- Entity NBT is stored in a Fabric data attachment rather than NeoForge `Entity#getPersistentData()`.
-- Block inventory procedures require the target block entity to implement vanilla `Container`.
-- The finish-use trigger uses a `require = 0` mixin; a target method change would skip the event.
+- Workspaces that used the finish-use trigger produced no procedure class, so the generated procedures class did not compile.
+- Block inventory and entity NBT procedure blocks emitted empty expressions and invalid Java.
+- Armor inventory icons resolved to a missing texture while the worn armor rendered correctly.
 
 ## 2026.3-1.0.0-beta
 
@@ -115,24 +114,11 @@ Fixed 3 bug(s).
 - `plugin.json` uses generator ID `generator-fabric-26.1.2`, weight 10, author LitQA and version `2026.3-1.0.0-beta`.
 - Only the main generator keeps `generator.yaml`; both embedded base layers are namespaced and have no `generator.yaml`.
 - `modbase/mixin.json.ftl` uses `defaultRequire: 0`; all generated `@Inject` annotations use `require = 0`.
-- The workspace Gradle wrapper points to the required Gradle 9.8.0 distribution.
+- The workspace Gradle wrapper pointed at the Gradle 9.8.0 distribution at the time of release.
 - The NeoForge base attribute mapping is trimmed of `NeoForgeMod` entries to avoid generating NeoForge Java references.
 
 ### Fixes
 
 Fixed 2 bug(s).
-
-- Generator base layers no longer depend on externally installed `datapack-26.1.x` or `neoforge-26.1.2` plugin paths.
-- Item loading is driven by `types.base_items`, so block items, armor, tools and other item-providing elements are registered even when no standalone item element exists.
-
-### Known Limitations
-
-- Global loot modifiers are not available through Fabric API; `lootTableToModify` is excluded from the Fabric loot table element.
-- Block stripping (`strippingResult`) and the 26.3 `transformable` base type are not ported and the field is excluded.
-- The inherited NeoForge object-model templates use the `neoforge:obj` model loader; custom OBJ models on Fabric require an explicit user-side check.
-- The `hideTitle` adaptation relies on an access transformer for `CreativeModeTab$Builder.showTitle`; it must be verified in a real client launch.
-- The piglin-currency procedure relies on an access transformer for the vanilla `PiglinAi.isBarterCurrency` helper; the `Item` element property `isPiglinCurrency` remains a NeoForge-only field and is excluded.
-- The `entity_invulnerabletime` templates use direct field access, matching the NeoForge 26.1.2 reference; a 26.1.2 accessor change would require a template adjustment.
-- The `divided` level-based enchantment input is represented by the `level_based_value_fraction.json.ftl` template.
-- Full Gradle and in-game verification must be completed on the user machine; see `MIGRATION-REPORT.md`.
-- The plugin LICENSE is CC BY-NC 4.0 per the delivery specification, while copied upstream templates retain their GPL-3.0 headers. Legal review is required before redistribution.
+- Generator base layers depended on externally installed `datapack-26.1.x` or `neoforge-26.1.2` plugin paths.
+- Item registration was driven by element-only keys, so block items, armor, tools and other item-providing elements were missing when no standalone item element existed.

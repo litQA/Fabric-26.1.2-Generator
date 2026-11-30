@@ -4,8 +4,20 @@ param(
 
 $ErrorActionPreference = "Stop"
 $pluginRoot = Split-Path -Parent $PSScriptRoot
+
+$properties = @{}
+foreach ($line in Get-Content -LiteralPath (Join-Path $pluginRoot "gradle.properties")) {
+    if ($line -match '^([^#=]+)=(.+)$') {
+        $properties[$Matches[1].Trim()] = $Matches[2].Trim()
+    }
+}
+$mcVersion = $properties["mcVersion"]
+$pluginId = "generator-fabric-$mcVersion"
+$generatorDir = "fabric-$mcVersion"
+$baseDir = "fabric-$mcVersion-base"
+
 if (-not $Archive) {
-    $Archive = Join-Path $pluginRoot "build\libs\generator-fabric-26.1.2.zip"
+    $Archive = Join-Path $pluginRoot "build\libs\$pluginId.zip"
 }
 
 if (-not (Test-Path -LiteralPath $Archive)) {
@@ -23,8 +35,8 @@ try {
 }
 $topLevel = @($entries | ForEach-Object { ($_ -split '[\\/]')[0] } | Sort-Object -Unique)
 $generatorYaml = @($entries | Where-Object { $_ -match '(^|[\\/])generator\.yaml$' })
-$baseGeneratorYaml = @($entries | Where-Object { $_ -match '^fabric-26\.1\.2-base[\\/].*generator\.yaml$' })
-$forbidden = @($entries | Where-Object { $_ -match '^(build|tools|\.gradle)[\\/]' })
+$baseGeneratorYaml = @($entries | Where-Object { $_ -match ('^' + [regex]::Escape($baseDir) + '[\\/].*generator\.yaml$') })
+$forbidden = @($entries | Where-Object { $_ -match '^(build|docs|tools|\.gradle|\.git)[\\/]' })
 $backslashEntries = @($entries | Where-Object { $_ -match '\\' })
 
 $failures = 0
@@ -39,11 +51,11 @@ function Check([bool]$condition, [string]$message) {
 
 Check ($topLevel -contains "plugin.json") "archive contains plugin.json at the root"
 Check ($topLevel -contains "LICENSE") "archive contains LICENSE at the root"
-Check ($topLevel -contains "fabric-26.1.2") "archive contains the main generator"
-Check ($topLevel -contains "fabric-26.1.2-base") "archive contains the embedded base layers"
+Check ($topLevel -contains $generatorDir) "archive contains the main generator directory"
+Check ($topLevel -contains $baseDir) "archive contains the embedded base layers"
 Check ($generatorYaml.Count -eq 1) "archive contains exactly one generator.yaml"
 Check ($baseGeneratorYaml.Count -eq 0) "embedded base layers contain no generator.yaml"
-Check ($forbidden.Count -eq 0) "archive contains no build, tools or .gradle entries"
+Check ($forbidden.Count -eq 0) "archive contains no build, docs, tools or VCS entries"
 Check ($backslashEntries.Count -eq 0) "archive entry paths use forward-slash separators"
 
 $item = Get-Item -LiteralPath $Archive

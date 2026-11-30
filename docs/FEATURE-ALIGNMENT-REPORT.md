@@ -1,6 +1,6 @@
 # Fabric 26.1.2 Generator: `new_features.txt` Alignment Report
 
-Target environment: MCreator EAP 2026.3.44621 (`202600344621`), Minecraft 26.1.2, Fabric Loader 0.20.1, Fabric API 0.155.3, Java 25.
+Target environment: MCreator 2026.3 release `2026.3.48716` (`202600348716`), Minecraft 26.1.2, Fabric Loader 0.20.1, Fabric API 0.155.3, Java 25.
 
 Status vocabulary:
 

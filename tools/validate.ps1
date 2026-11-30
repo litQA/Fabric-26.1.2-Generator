@@ -14,6 +14,18 @@ $baseNeoforge = Join-Path $baseRoot "neoforge"
 $failures = New-Object System.Collections.Generic.List[string]
 $checks = 0
 
+$gradleProperties = Get-Content -LiteralPath (Join-Path $pluginRoot "gradle.properties") -Raw
+$versionProperties = @{}
+foreach ($line in ($gradleProperties -split "`n")) {
+    if ($line -match '^\s*([A-Za-z0-9_.-]+)\s*=\s*(.+?)\s*$') {
+        $versionProperties[$Matches[1]] = $Matches[2]
+    }
+}
+$mcreatorVersion = $versionProperties["mcreatorVersion"]
+$pluginVersion = $versionProperties["pluginVersion"]
+$mcVersion = $versionProperties["mcVersion"]
+$mcreatorMajor = ($mcreatorVersion -split '\.')[0..1] -join '.'
+
 function Check([bool]$condition, [string]$message) {
     $script:checks++
     if (-not $condition) {
@@ -39,7 +51,8 @@ function Get-TemplateNames([string]$root) {
 }
 
 if (-not $MCreatorRoot) {
-    $MCreatorRoot = Join-Path (Split-Path -Parent $pluginRoot) "MCreatorEAP2026344621"
+    $installName = "MCreator" + $mcreatorMajor.Replace(".", "")
+    $MCreatorRoot = Join-Path (Split-Path -Parent $pluginRoot) "apps\$installName"
 }
 
 Check (Test-Path (Join-Path $fabric "generator.yaml")) "main generator.yaml exists"
@@ -226,9 +239,20 @@ Check ($armorClient -match 'prepareCustomHeadPart') "armor client applies the cu
 $equipmentMixin = Get-Content -LiteralPath (Join-Path $fabric "templates\armor\equipment_layer_mixin.java.ftl") -Raw
 Check ($equipmentMixin -match 'getArmorTexture') "equipment layer mixin applies the custom armor model texture"
 
-$gradleProperties = Get-Content -LiteralPath (Join-Path $pluginRoot "gradle.properties") -Raw
-Check ($gradleProperties -match 'pluginVersion=2026\.3-1\.0\.4\.3-beta') "plugin version is 2026.3-1.0.4.3-beta"
-$readme = Get-Content -LiteralPath (Join-Path $pluginRoot "README.md") -Raw
+Check ($mcreatorVersion -eq '2026.3.48716') "target MCreator build is 2026.3.48716"
+Check ($mcVersion -eq '26.1.2') "target Minecraft version is 26.1.2"
+Check ($pluginVersion -match '^\d{4}\.\d+-\d+\.\d+\.\d+\.\d+(-[A-Za-z0-9]+)?$') "plugin version follows the four-field version template"
+Check ($pluginVersion.StartsWith("$mcreatorMajor-")) "plugin version is prefixed with $mcreatorMajor"
+Check ($pluginJson -match '"description":\s*"Fabric generator for Minecraft \$\{mcVersion\}"') "plugin.json description matches the data standard"
+Check ($pluginJson -match '"credits":\s*"Thanks Moegirl Deepseek for assistance\. Based on the official Fabric-Generator-MCreator project\."') "plugin.json credits match the data standard"
+Check (Test-Path (Join-Path $pluginRoot "LICENSE")) "LICENSE is stored in the repository root"
+Check (Test-Path (Join-Path $pluginRoot "CHANGELOG.md")) "CHANGELOG.md is stored in the repository root"
+Check (Test-Path (Join-Path $pluginRoot "docs\MIGRATION-REPORT.md")) "MIGRATION-REPORT.md is stored in docs"
+$strayDocs = @(Get-ChildItem -LiteralPath $pluginRoot -File | Where-Object { $_.Extension -eq '.md' -and $_.Name -ne 'CHANGELOG.md' })
+Check ($strayDocs.Count -eq 0) "no documentation files outside docs"
+$migrationReport = Get-Content -LiteralPath (Join-Path $pluginRoot "docs\MIGRATION-REPORT.md") -Raw
+Check ($migrationReport -match '(?m)^## Known Limitations') "MIGRATION-REPORT.md contains the Known Limitations section"
+$readme = Get-Content -LiteralPath (Join-Path $pluginRoot "docs\README.md") -Raw
 Check ($readme -match 'https://github\.com/user-attachments/assets/a210a188-8b5a-4e03-97b4-1754d6b0e59d') "README keeps the standard banner image link"
 Check ($readme -match '# MCreator - Minecraft Mod Maker') "README keeps the MCreator footer heading"
 Check ($readme.TrimEnd().EndsWith('NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.')) "README keeps the standard MCreator footer"
@@ -236,9 +260,32 @@ Check (Test-Path (Join-Path $pluginRoot "tools\check-archive.ps1")) "archive che
 
 $workspaceBuild = Get-Content -LiteralPath (Join-Path $fabric "workspacebase\build.gradle") -Raw
 Check ($workspaceBuild -match 'fabric-loader:0\.20\.1') "workspacebase uses Fabric Loader 0.20.1"
-$wrapper = Get-Content -LiteralPath (Join-Path $fabric "workspacebase\gradle\wrapper\gradle-wrapper.properties") -Raw
-Check ($wrapper -match 'distributionUrl=https\\://services\.gradle\.org/distributions/gradle-9\.8\.0-bin\.zip') "workspacebase wrapper uses the public Gradle 9.8.0 URL"
-Check ($wrapper -notmatch 'file\\?:///') "workspacebase wrapper contains no local file URL"
+Check ($workspaceBuild -match "version '1\.19-SNAPSHOT'") "workspacebase uses Fabric Loom 1.19-SNAPSHOT"
+Check ($workspaceBuild -match 'release = 25') "workspacebase compiles Java sources for release 25"
+$gradleWrappers = @(
+    (Join-Path $pluginRoot "gradle\wrapper\gradle-wrapper.properties"),
+    (Join-Path $fabric "workspacebase\gradle\wrapper\gradle-wrapper.properties"),
+    (Join-Path $baseDatapack "workspacebase\gradle\wrapper\gradle-wrapper.properties"),
+    (Join-Path $baseNeoforge "workspacebase\gradle\wrapper\gradle-wrapper.properties")
+)
+$wrapperFailures = 0
+foreach ($wrapperFile in $gradleWrappers) {
+    if (-not (Test-Path $wrapperFile)) {
+        $wrapperFailures++
+        Write-Host "FAIL  missing wrapper $wrapperFile" -ForegroundColor Red
+        continue
+    }
+    $wrapperText = Get-Content -LiteralPath $wrapperFile -Raw
+    if ($wrapperText -notmatch 'distributionUrl=https\\://services\.gradle\.org/distributions/gradle-9\.9\.2-bin\.zip') {
+        $wrapperFailures++
+        Write-Host "FAIL  wrapper does not use Gradle 9.9.2: $wrapperFile" -ForegroundColor Red
+    }
+    if ($wrapperText -match 'file\\?:///') {
+        $wrapperFailures++
+        Write-Host "FAIL  wrapper contains a local file URL: $wrapperFile" -ForegroundColor Red
+    }
+}
+Check ($wrapperFailures -eq 0) "all four Gradle wrappers use the public Gradle 9.9.2 URL"
 
 $localPathPattern = 'file\\?:///[A-Za-z]:|(^|[^A-Za-z])[A-Za-z]:\\|(^|[^A-Za-z])[A-Za-z]:/[A-Za-z]|/' + 'home' + '/|/' + 'Users' + '/|/' + 'mnt' + '/'
 $auditFiles = @()

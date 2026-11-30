@@ -42,10 +42,12 @@ Set-Content -LiteralPath (Join-Path $stage "plugin.json") -Value $pluginJson -No
 
 Copy-Item -LiteralPath (Join-Path $resources "LICENSE") -Destination (Join-Path $stage "LICENSE") -Force
 Copy-Item -LiteralPath (Join-Path $resources "help") -Destination (Join-Path $stage "help") -Recurse -Force
-Copy-Item -LiteralPath (Join-Path $resources "fabric-26.1.2") -Destination (Join-Path $stage "fabric-26.1.2") -Recurse -Force
-Copy-Item -LiteralPath (Join-Path $resources "fabric-26.1.2-base") -Destination (Join-Path $stage "fabric-26.1.2-base") -Recurse -Force
+$generatorDir = "fabric-$mcVersion"
+$baseDir = "fabric-$mcVersion-base"
+Copy-Item -LiteralPath (Join-Path $resources $generatorDir) -Destination (Join-Path $stage $generatorDir) -Recurse -Force
+Copy-Item -LiteralPath (Join-Path $resources $baseDir) -Destination (Join-Path $stage $baseDir) -Recurse -Force
 
-$zip = Join-Path $OutputDirectory "generator-fabric-26.1.2.zip"
+$zip = Join-Path $OutputDirectory "generator-fabric-$mcVersion.zip"
 if (Test-Path $zip) {
     Remove-Item -LiteralPath $zip -Force
 }
